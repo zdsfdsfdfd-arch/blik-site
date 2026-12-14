@@ -1,9 +1,10 @@
-import { tours } from '../data/tours'
+import { useTourList } from '../hooks/useTours'
 import { Page } from '../components/layout/Page'
 import { TourCatalog } from '../components/tours/TourCatalog'
 import { CTA } from '../components/home/CTA'
 
 export function ToursPage() {
+  const tours = useTourList()
   return (
     <Page
       title="Все туры"

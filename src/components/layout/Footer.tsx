@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { company, socials } from '../../data/company'
 import { footerColumns } from '../../data/navigation'
@@ -71,7 +72,12 @@ export function Footer() {
 
         <div className="mt-16 flex flex-col gap-4 border-t border-paper/10 py-6 text-xs text-paper/50 sm:flex-row sm:items-center sm:justify-between md:mt-24">
           <p>© 2026 PLAN. All rights reserved.</p>
-          <p className="font-display tracking-[0.12em] uppercase">Путешествие начинается с PLAN</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/admin" className="link-underline transition-colors hover:text-paper">
+              Вход для сотрудников
+            </Link>
+            <p className="font-display tracking-[0.12em] uppercase">Путешествие начинается с PLAN</p>
+          </div>
         </div>
       </div>
 

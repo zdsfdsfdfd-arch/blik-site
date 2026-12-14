@@ -76,6 +76,28 @@ export interface Tour {
   reviews: TourReview[]
 }
 
+/** Fields needed to list, filter and sort tours: what the catalogue endpoint returns. */
+export type TourSummary = Pick<
+  Tour,
+  | 'id'
+  | 'slug'
+  | 'title'
+  | 'keyword'
+  | 'country'
+  | 'city'
+  | 'region'
+  | 'days'
+  | 'price'
+  | 'rating'
+  | 'reviewsCount'
+  | 'popularity'
+  | 'types'
+  | 'season'
+  | 'summary'
+  | 'photo'
+  | 'alt'
+>
+
 export interface Story {
   id: string
   slug: string

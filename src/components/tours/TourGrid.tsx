@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { SearchX } from 'lucide-react'
-import type { Tour } from '../../types'
+import type { TourSummary } from '../../types'
 import { Button } from '../ui/Button'
 import { TourCard } from './TourCard'
 
 interface TourGridProps {
-  tours: Tour[]
+  tours: readonly TourSummary[]
   onReset?: () => void
 }
 

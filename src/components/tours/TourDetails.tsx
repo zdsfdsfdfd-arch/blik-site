@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { BedDouble, Check, ChevronRight, Clock, MapPin, Minus, UtensilsCrossed, Users } from 'lucide-react'
 import { regionById } from '../../data/destinations'
-import { getRelatedTours } from '../../data/tours'
 import { TRAVEL_TYPE_LABELS } from '../../lib/filters'
 import { formatDate, formatDays, formatPrice } from '../../lib/format'
 import { scrollToId } from '../../lib/scroll'
+import { API_ENABLED } from '../../lib/api'
+import { getRelatedTours } from '../../lib/tours'
+import { useTourList } from '../../hooks/useTours'
 import type { Tour } from '../../types'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -14,6 +16,7 @@ import { Rating } from '../ui/Rating'
 import { Reveal } from '../ui/Reveal'
 import { SmartImage } from '../ui/SmartImage'
 import { BookingForm } from './BookingForm'
+import { ReviewForm } from './ReviewForm'
 import { TourGrid } from './TourGrid'
 import { TourTimeline } from './TourTimeline'
 
@@ -47,7 +50,8 @@ export function TourDetails({ tour }: TourDetailsProps) {
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
   const imageY = useTransform(scrollYProgress, [0, 1], ['0%', reduceMotion ? '0%' : '20%'])
   const region = regionById[tour.region]
-  const related = getRelatedTours(tour)
+  const tours = useTourList()
+  const related = getRelatedTours(tour, tours)
 
   const facts = [
     { icon: Clock, label: 'Продолжительность', value: formatDays(tour.days) },
@@ -91,11 +95,11 @@ export function TourDetails({ tour }: TourDetailsProps) {
                 <h1 className="text-display-xl mt-6">{tour.title}</h1>
               </Reveal>
               <Reveal delay={0.16}>
-                <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-paper/85">
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-paper/85">
                   <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{tour.country}, {tour.city}</span>
                   <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{formatDays(tour.days)}</span>
                   <Rating value={tour.rating} count={tour.reviewsCount} tone="paper" />
-                </p>
+                </div>
               </Reveal>
             </div>
             <Reveal delay={0.2} className="lg:col-span-4 lg:text-right">
@@ -231,7 +235,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
             </Reveal>
             <ul className="mt-8 grid gap-5 md:grid-cols-2">
               {tour.reviews.map((review, index) => (
-                <Reveal as="li" key={`${review.name}-${review.date}`} delay={index * 0.08} className="flex flex-col border border-line p-6">
+                <Reveal as="li" key={`${review.date}-${review.name}-${index}`} delay={index * 0.08} className="flex flex-col border border-line p-6">
                   <Rating value={review.rating} showValue={false} />
                   <p className="mt-4 flex-1 text-ink-2">«{review.text}»</p>
                   <p className="mt-6 text-sm">
@@ -241,6 +245,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
                 </Reveal>
               ))}
             </ul>
+            {API_ENABLED && <ReviewForm tourSlug={tour.slug} tourTitle={tour.title} />}
           </section>
 
           {/* Booking */}
@@ -253,7 +258,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
               </p>
             </Reveal>
             <div className="mt-8">
-              <BookingForm defaultDestination={tour.title} id="tour-booking" />
+              <BookingForm key={tour.slug} defaultDestination={tour.slug} id="tour-booking" />
             </div>
           </section>
         </div>

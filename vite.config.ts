@@ -9,10 +9,19 @@ import { defineConfig } from 'vite'
 const repository = process.env.GITHUB_REPOSITORY?.split('/')[1]
 const base = process.env.BASE_PATH ?? (process.env.GITHUB_ACTIONS && repository ? `/${repository}/` : '/')
 
+/** The API server started by `npm run dev`; Vite forwards /api requests to it. */
+const apiTarget = `http://localhost:${process.env.API_PORT ?? process.env.PORT ?? 3001}`
+
 // https://vite.dev/config/
 export default defineConfig({
   base,
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: { '/api': apiTarget },
+  },
+  preview: {
+    proxy: { '/api': apiTarget },
+  },
   build: {
     target: 'es2022',
     rollupOptions: {

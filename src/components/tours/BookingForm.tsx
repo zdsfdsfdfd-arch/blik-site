@@ -1,22 +1,33 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check } from 'lucide-react'
+import { AlertCircle, Check } from 'lucide-react'
 import { regions } from '../../data/destinations'
-import { tours } from '../../data/tours'
+import { useTourList } from '../../hooks/useTours'
+import { API_ENABLED, ApiError, apiRequest } from '../../lib/api'
 import { todayISO } from '../../lib/format'
 import { EASE_OUT_EXPO } from '../../lib/motion'
-import { validateBooking, type BookingErrors, type BookingValues } from '../../lib/validation'
+import { CUSTOM_ROUTE, CUSTOM_ROUTE_LABEL, destinationLabel } from '../../lib/tours'
+import { hasErrors, validateBooking, type BookingErrors, type BookingValues } from '../../lib/validation'
+import type { BookingCreated, BookingRequest } from '../../types/api'
 import { Button } from '../ui/Button'
 import { InputField, SelectField, TextareaField } from '../ui/Field'
 
 interface BookingFormProps {
-  /** Pre-select a tour by its title (used on tour pages). */
+  /** Tour slug to pre-select (used on tour pages and /booking?tour=…). */
   defaultDestination?: string
   id?: string
 }
 
-const CUSTOM_ROUTE = 'Индивидуальный маршрут'
+const ALL_TOUCHED: Record<keyof BookingValues, boolean> = {
+  name: true,
+  phone: true,
+  email: true,
+  destination: true,
+  date: true,
+  travellers: true,
+  comment: true,
+}
 
 function initialValues(destination: string): BookingValues {
   return { name: '', phone: '', email: '', destination, date: '', travellers: '2', comment: '' }
@@ -24,11 +35,20 @@ function initialValues(destination: string): BookingValues {
 
 type Status = 'idle' | 'submitting' | 'success'
 
+interface Confirmation {
+  reference: string | null
+  destination: string
+  phone: string
+}
+
 export function BookingForm({ defaultDestination = '', id = 'booking-form' }: BookingFormProps) {
+  const tours = useTourList()
   const [values, setValues] = useState<BookingValues>(() => initialValues(defaultDestination))
   const [errors, setErrors] = useState<BookingErrors>({})
   const [touched, setTouched] = useState<Partial<Record<keyof BookingValues, boolean>>>({})
   const [status, setStatus] = useState<Status>('idle')
+  const [formError, setFormError] = useState('')
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
 
   const field = (key: keyof BookingValues) => ({
     name: key,
@@ -45,34 +65,64 @@ export function BookingForm({ defaultDestination = '', id = 'booking-form' }: Bo
     error: touched[key] ? errors[key] : undefined,
   })
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const focusField = (form: HTMLFormElement, fieldErrors: BookingErrors) => {
+    const first = Object.keys(fieldErrors)[0]
+    if (first) form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
     const nextErrors = validateBooking(values)
     setErrors(nextErrors)
-    setTouched({ name: true, phone: true, email: true, destination: true, date: true, travellers: true, comment: true })
-
-    const firstError = Object.keys(nextErrors)[0]
-    if (firstError) {
-      event.currentTarget.querySelector<HTMLElement>(`[name="${firstError}"]`)?.focus()
+    setTouched(ALL_TOUCHED)
+    setFormError('')
+    if (hasErrors(nextErrors)) {
+      focusField(form, nextErrors)
       return
     }
 
     setStatus('submitting')
-    // Demo mode: emulate a request round-trip before showing the confirmation.
-    window.setTimeout(() => setStatus('success'), 900)
+    const label = destinationLabel(values.destination, tours)
+
+    if (!API_ENABLED) {
+      // Static demo without a server: nothing is stored, and the confirmation says so.
+      window.setTimeout(() => {
+        setConfirmation({ reference: null, destination: label, phone: values.phone })
+        setStatus('success')
+      }, 700)
+      return
+    }
+
+    try {
+      const payload: BookingRequest = { ...values, travellers: Number(values.travellers) }
+      const created = await apiRequest<BookingCreated>('/bookings', { method: 'POST', body: payload })
+      setConfirmation({ reference: created.reference, destination: created.destination, phone: values.phone })
+      setStatus('success')
+    } catch (error) {
+      setStatus('idle')
+      if (error instanceof ApiError && error.fields) {
+        setErrors(error.fields)
+        focusField(form, error.fields)
+      } else {
+        setFormError(error instanceof Error ? error.message : 'Не удалось отправить заявку.')
+      }
+    }
   }
 
   const resetForm = () => {
     setValues(initialValues(defaultDestination))
     setErrors({})
     setTouched({})
+    setFormError('')
+    setConfirmation(null)
     setStatus('idle')
   }
 
   return (
     <div id={id} className="relative scroll-mt-28">
       <AnimatePresence mode="wait" initial={false}>
-        {status === 'success' ? (
+        {status === 'success' && confirmation ? (
           <motion.div
             key="success"
             role="status"
@@ -95,16 +145,28 @@ export function BookingForm({ defaultDestination = '', id = 'booking-form' }: Bo
             <p className="mt-4 max-w-md text-lg text-ink-2">
               Ваша заявка отправлена. Специалист PLAN свяжется с вами в ближайшее время.
             </p>
-            <dl className="mt-8 grid w-full gap-4 border-t border-line pt-6 text-sm sm:grid-cols-2">
+            <dl className="mt-8 grid w-full gap-4 border-t border-line pt-6 text-sm sm:grid-cols-3">
+              {confirmation.reference && (
+                <div>
+                  <dt className="eyebrow text-muted">Номер заявки</dt>
+                  <dd className="mt-1 font-display font-semibold">{confirmation.reference}</dd>
+                </div>
+              )}
               <div>
                 <dt className="eyebrow text-muted">Направление</dt>
-                <dd className="mt-1 font-medium">{values.destination}</dd>
+                <dd className="mt-1 font-medium">{confirmation.destination}</dd>
               </div>
               <div>
                 <dt className="eyebrow text-muted">Свяжемся по</dt>
-                <dd className="mt-1 font-medium">{values.phone}</dd>
+                <dd className="mt-1 font-medium">{confirmation.phone}</dd>
               </div>
             </dl>
+            {!confirmation.reference && (
+              <p className="mt-6 text-xs text-muted">
+                Демо-версия сайта без сервера: заявка не сохраняется. Чтобы заявки попадали в базу данных,
+                запустите проект вместе с API.
+              </p>
+            )}
             <Button variant="outline" size="sm" onClick={resetForm} className="mt-8">
               Отправить ещё одну заявку
             </Button>
@@ -127,18 +189,20 @@ export function BookingForm({ defaultDestination = '', id = 'booking-form' }: Bo
               <InputField id={`${id}-email`} label="Email" type="email" autoComplete="email" placeholder="you@example.com" {...field('email')} />
               <SelectField id={`${id}-destination`} label="Направление" {...field('destination')}>
                 <option value="">Выберите направление</option>
-                {regions.map((region) => (
-                  <optgroup key={region.id} label={region.name}>
-                    {tours
-                      .filter((tour) => tour.region === region.id)
-                      .map((tour) => (
-                        <option key={tour.id} value={tour.title}>
+                {regions.map((region) => {
+                  const regionTours = tours.filter((tour) => tour.region === region.id)
+                  if (regionTours.length === 0) return null
+                  return (
+                    <optgroup key={region.id} label={region.name}>
+                      {regionTours.map((tour) => (
+                        <option key={tour.id} value={tour.slug}>
                           {tour.title} · {tour.country}
                         </option>
                       ))}
-                  </optgroup>
-                ))}
-                <option value={CUSTOM_ROUTE}>{CUSTOM_ROUTE}</option>
+                    </optgroup>
+                  )
+                })}
+                <option value={CUSTOM_ROUTE}>{CUSTOM_ROUTE_LABEL}</option>
               </SelectField>
               <InputField id={`${id}-date`} label="Дата" type="date" min={todayISO()} {...field('date')} />
               <InputField
@@ -159,6 +223,13 @@ export function BookingForm({ defaultDestination = '', id = 'booking-form' }: Bo
                 {...field('comment')}
               />
             </div>
+
+            {formError && (
+              <p role="alert" className="mt-8 flex items-start gap-3 border border-[#c0392b]/30 bg-[#c0392b]/5 p-4 text-sm text-[#a5281b]">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                {formError}
+              </p>
+            )}
 
             <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <Button type="submit" variant="ocean" size="lg" arrow="right" disabled={status === 'submitting'}>

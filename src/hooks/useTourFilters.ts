@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Tour } from '../types'
+import type { TourSummary } from '../types'
 import {
   DEFAULT_FILTERS,
   countActiveFilters,
@@ -14,7 +14,7 @@ import {
 } from '../lib/filters'
 
 interface Options {
-  tours: Tour[]
+  tours: readonly TourSummary[]
   /** Mirror filter state into the URL query string. */
   syncUrl?: boolean
 }

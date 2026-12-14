@@ -1,4 +1,4 @@
-import type { RegionId, Tour, TravelType } from '../types'
+import type { RegionId, TourSummary, TravelType } from '../types'
 import { regions } from '../data/destinations'
 
 export type DurationId = 'any' | 'short' | 'medium' | 'long'
@@ -62,7 +62,7 @@ export const SORT_OPTIONS: { id: SortId; label: string }[] = [
 
 const REGION_IDS = new Set<string>(regions.map((r) => r.id))
 
-function matchesDestination(tour: Tour, destination: string): boolean {
+function matchesDestination(tour: TourSummary, destination: string): boolean {
   if (!destination) return true
   if (REGION_IDS.has(destination)) return tour.region === (destination as RegionId)
   const needle = destination.toLowerCase()
@@ -73,7 +73,7 @@ function matchesDestination(tour: Tour, destination: string): boolean {
   )
 }
 
-function matchesDuration(tour: Tour, duration: DurationId): boolean {
+function matchesDuration(tour: TourSummary, duration: DurationId): boolean {
   switch (duration) {
     case 'short':
       return tour.days <= 5
@@ -86,7 +86,7 @@ function matchesDuration(tour: Tour, duration: DurationId): boolean {
   }
 }
 
-function matchesBudget(tour: Tour, budget: BudgetId): boolean {
+function matchesBudget(tour: TourSummary, budget: BudgetId): boolean {
   switch (budget) {
     case '1000':
       return tour.price <= 1000
@@ -101,14 +101,14 @@ function matchesBudget(tour: Tour, budget: BudgetId): boolean {
   }
 }
 
-function matchesDate(tour: Tour, date: string): boolean {
+function matchesDate(tour: TourSummary, date: string): boolean {
   if (!date) return true
   const month = Number(date.slice(5, 7))
   if (!month) return true
   return tour.season.includes(month)
 }
 
-export function filterTours(tours: Tour[], filters: TourFilters): Tour[] {
+export function filterTours<T extends TourSummary>(tours: readonly T[], filters: TourFilters): T[] {
   return tours.filter(
     (tour) =>
       matchesDestination(tour, filters.destination) &&
@@ -119,7 +119,7 @@ export function filterTours(tours: Tour[], filters: TourFilters): Tour[] {
   )
 }
 
-export function sortTours(tours: Tour[], sort: SortId): Tour[] {
+export function sortTours<T extends TourSummary>(tours: readonly T[], sort: SortId): T[] {
   const list = [...tours]
   switch (sort) {
     case 'price-asc':

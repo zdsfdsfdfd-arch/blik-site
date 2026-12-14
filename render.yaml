@@ -1,0 +1,24 @@
+# Render Blueprint: one web service runs the API and serves the built site.
+# Dashboard → New → Blueprint → pick this repository. Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: plan-travel
+    runtime: node
+    plan: free
+    # Dev dependencies (Vite, TypeScript) are needed for the build even with NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_EMAIL
+        value: admin@plan.travel
+      # Render generates a random password; read it in the service's Environment tab.
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # Lets the GitHub Pages copy of the site call this API from the browser.
+      - key: CORS_ORIGINS
+        value: https://zdsfdsfdfd-arch.github.io

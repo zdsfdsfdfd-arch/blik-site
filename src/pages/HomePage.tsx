@@ -1,4 +1,4 @@
-import { tours } from '../data/tours'
+import { useTourList } from '../hooks/useTours'
 import { Page } from '../components/layout/Page'
 import { About } from '../components/home/About'
 import { Benefits } from '../components/home/Benefits'
@@ -16,6 +16,7 @@ import { TravelStories } from '../components/home/TravelStories'
 import { TourCatalog } from '../components/tours/TourCatalog'
 
 export function HomePage() {
+  const tours = useTourList()
   return (
     <Page>
       <Hero />

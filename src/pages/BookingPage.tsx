@@ -12,7 +12,7 @@ const steps = [
 
 export function BookingPage() {
   const [params] = useSearchParams()
-  const destination = params.get('destination') ?? ''
+  const destination = params.get('tour') ?? ''
 
   return (
     <Page

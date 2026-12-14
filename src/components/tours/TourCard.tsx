@@ -4,13 +4,13 @@ import { ArrowRight, Clock } from 'lucide-react'
 import { TRAVEL_TYPE_LABELS } from '../../lib/filters'
 import { formatDays, formatPrice } from '../../lib/format'
 import { EASE_OUT_EXPO } from '../../lib/motion'
-import type { Tour } from '../../types'
+import type { TourSummary } from '../../types'
 import { Badge } from '../ui/Badge'
 import { Rating } from '../ui/Rating'
 import { SmartImage } from '../ui/SmartImage'
 
 interface TourCardProps {
-  tour: Tour
+  tour: TourSummary
   index?: number
 }
 

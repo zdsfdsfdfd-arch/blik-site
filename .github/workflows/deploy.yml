@@ -25,7 +25,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
+      # Pages hosts static files only. Without an API_URL repository variable the site is built
+      # as a demo on bundled data; with it, the site talks to that API (e.g. a Render deployment).
       - run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_STATIC_DEMO: ${{ vars.API_URL == '' && 'true' || 'false' }}
       # GitHub Pages serves 404.html for unknown paths; shipping the SPA shell there lets
       # React Router handle deep links such as /tours/bali-experience.
       - run: cp dist/index.html dist/404.html

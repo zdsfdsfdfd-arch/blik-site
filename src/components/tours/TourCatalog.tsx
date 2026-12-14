@@ -4,7 +4,7 @@ import { useTourFilters } from '../../hooks/useTourFilters'
 import { SORT_OPTIONS, serializeFilters, type SortId } from '../../lib/filters'
 import { plural } from '../../lib/format'
 import { scrollTo } from '../../lib/scroll'
-import type { Tour } from '../../types'
+import type { TourSummary } from '../../types'
 import { Button } from '../ui/Button'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -12,7 +12,7 @@ import { TourFinder } from './TourFinder'
 import { TourGrid } from './TourGrid'
 
 interface TourCatalogProps {
-  tours: Tour[]
+  tours: readonly TourSummary[]
   heading: {
     index: string
     eyebrow: string

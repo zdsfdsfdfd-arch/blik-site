@@ -1,14 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, Search } from 'lucide-react'
 import { regions } from '../../data/destinations'
-import { getCountries } from '../../data/tours'
 import { TRAVEL_TYPES, TRAVEL_TYPE_LABELS } from '../../lib/filters'
 import { todayISO } from '../../lib/format'
+import { getCountries } from '../../lib/tours'
+import { useTourList } from '../../hooks/useTours'
 import { EASE_OUT_EXPO } from '../../lib/motion'
-
-const countries = getCountries()
 
 interface CellProps {
   id: string
@@ -45,6 +44,8 @@ function Chevron() {
 export function SearchBar() {
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
+  const tours = useTourList()
+  const countries = useMemo(() => getCountries(tours), [tours])
   const [destination, setDestination] = useState('')
   const [date, setDate] = useState('')
   const [people, setPeople] = useState('2')

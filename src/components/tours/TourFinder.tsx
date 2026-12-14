@@ -1,7 +1,6 @@
-import type { FormEvent } from 'react'
+import { useMemo, type FormEvent } from 'react'
 import { Minus, Plus, RotateCcw, Search } from 'lucide-react'
 import { regions } from '../../data/destinations'
-import { getCountries } from '../../data/tours'
 import {
   BUDGET_OPTIONS,
   DURATION_OPTIONS,
@@ -10,10 +9,10 @@ import {
   type TourFilters,
 } from '../../lib/filters'
 import { todayISO } from '../../lib/format'
+import { getCountries } from '../../lib/tours'
+import { useTourList } from '../../hooks/useTours'
 import { Chip } from '../ui/Chip'
 import { InputField, SelectField } from '../ui/Field'
-
-const countries = getCountries()
 
 interface TourFinderProps {
   filters: TourFilters
@@ -25,6 +24,8 @@ interface TourFinderProps {
 
 /** Full tour filter panel — every change is applied immediately; the button scrolls to results. */
 export function TourFinder({ filters, activeCount, onChange, onReset, onSubmit }: TourFinderProps) {
+  const tours = useTourList()
+  const countries = useMemo(() => getCountries(tours), [tours])
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     onSubmit()
